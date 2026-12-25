@@ -21,7 +21,7 @@ export interface PTICreate {
 })
 export class PtiService {
 
-  private apiUrl = 'https://backend-pti.onrender.com/api';
+  private apiUrl = 'https://backend-pti.onrender.com/pti';
 
   constructor(private http: HttpClient) {}
 
