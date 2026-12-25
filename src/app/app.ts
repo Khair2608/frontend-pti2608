@@ -20,6 +20,7 @@ export class App implements OnInit {
   search = '';
   editingId: number | null = null;
 
+  
   ngOnInit() {
     const saved = localStorage.getItem('pti-records');
 
