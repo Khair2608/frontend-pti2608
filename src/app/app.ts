@@ -1,7 +1,13 @@
+
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PTIRecord } from './pti.model';
+
+import {
+  PtiService,
+  PTIRecord,
+  PTICreate
+} from './pti.service';
 
 @Component({
   selector: 'app-root',
@@ -13,81 +19,145 @@ export class App implements OnInit {
 
   records: PTIRecord[] = [];
 
-  truckNumber = '';
+  truckNum = '';
   driverName = '';
   date = new Date().toISOString().split('T')[0];
 
   search = '';
-  editingId: number | null = null;
+  editingId: string | null = null;
 
-  
+  loading = false;
+  errorMessage = '';
+
+  constructor(private ptiService: PtiService) {}
+
+  // Fetch records when website opens
   ngOnInit() {
-    const saved = localStorage.getItem('pti-records');
+    this.loadRecords();
+  }
 
-    this.records = saved ? JSON.parse(saved) : [
-      {
-        id: 1,
-        truckNumber: '01-123 ABC',
-        driverName: 'John Smith',
-        date: this.date
+  // GET records from MongoDB
+  loadRecords() {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.ptiService.getRecords().subscribe({
+      next: (data) => {
+        this.records = data.map(record => ({
+          ...record,
+          date: record.date
+            ? new Date(record.date).toISOString().split('T')[0]
+            : ''
+        }));
+
+        this.loading = false;
       },
-      {
-        id: 2,
-        truckNumber: '01-456 DEF',
-        driverName: 'Michael',
-        date: this.date
+      error: (error) => {
+        console.error('Fetch error:', error);
+        this.errorMessage = 'Unable to load PTI records.';
+        this.loading = false;
       }
-    ];
+    });
   }
 
-  save() {
-    localStorage.setItem(
-      'pti-records',
-      JSON.stringify(this.records)
-    );
-  }
-
+  // POST - Add new record
   addRecord() {
-    if (!this.truckNumber.trim() ||
-        !this.driverName.trim() ||
-        !this.date) return;
+    if (
+      !this.truckNum.trim() ||
+      !this.driverName.trim() ||
+      !this.date
+    ) {
+      return;
+    }
 
-    this.records.push({
-      id: Date.now(),
-      truckNum: this.truckNumber.trim(),
+    const newRecord: PTICreate = {
+      truckNum: this.truckNum.trim(),
       driverName: this.driverName.trim(),
       date: this.date
-    });
+    };
 
-    this.save();
-    this.resetForm();
+    this.ptiService.addRecord(newRecord).subscribe({
+      next: () => {
+        this.loadRecords();
+        this.resetForm();
+      },
+      error: (error) => {
+        console.error('Create error:', error);
+        alert('Failed to create PTI record.');
+      }
+    });
   }
 
+  // Start editing
   editRecord(record: PTIRecord) {
     this.editingId = record.id;
   }
 
+  // PUT - Update existing record
   updateRecord() {
-    this.save();
-    this.editingId = null;
-  }
+    if (!this.editingId) return;
 
-  deleteRecord(id: number) {
-    if (!confirm('Delete this PTI record?')) return;
-
-    this.records = this.records.filter(
-      record => record.id !== id
+    const record = this.records.find(
+      r => r.id === this.editingId
     );
 
-    this.save();
+    if (!record) return;
+
+    const updatedRecord: PTICreate = {
+      truckNum: record.truckNum.trim(),
+      driverName: record.driverName.trim(),
+      date: record.date
+    };
+
+    if (
+      !updatedRecord.truckNum ||
+      !updatedRecord.driverName ||
+      !updatedRecord.date
+    ) {
+      alert('All fields are required.');
+      return;
+    }
+
+    this.ptiService.updateRecord(
+      this.editingId,
+      updatedRecord
+    ).subscribe({
+      next: () => {
+        this.editingId = null;
+        this.loadRecords();
+      },
+      error: (error) => {
+        console.error('Update error:', error);
+        alert('Failed to update PTI record.');
+      }
+    });
   }
 
+  // DELETE - Remove record
+  deleteRecord(id: string) {
+    if (!confirm('Delete this PTI record?')) return;
+
+    this.ptiService.deleteRecord(id).subscribe({
+      next: () => {
+        this.records = this.records.filter(
+          record => record.id !== id
+        );
+      },
+      error: (error) => {
+        console.error('Delete error:', error);
+        alert('Failed to delete PTI record.');
+      }
+    });
+  }
+
+  // Reset form
   resetForm() {
-    this.truckNumber = '';
+    this.truckNum = '';
     this.driverName = '';
     this.date = new Date().toISOString().split('T')[0];
   }
 
+  // Search
   get filteredRecords() {
     const term = this.search.toLowerCase();
 
@@ -97,11 +167,16 @@ export class App implements OnInit {
     );
   }
 
+  // Statistics
   get totalTrucks() {
-    return new Set(this.records.map(r => r.truckNum)).size;
+    return new Set(
+      this.records.map(r => r.truckNum)
+    ).size;
   }
 
   get totalDrivers() {
-    return new Set(this.records.map(r => r.driverName)).size;
+    return new Set(
+      this.records.map(r => r.driverName)
+    ).size;
   }
 }
