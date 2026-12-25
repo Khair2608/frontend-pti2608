@@ -21,6 +21,12 @@
 
   <main class="max-w-7xl mx-auto p-6">
 
+    <!-- Error Message -->
+    <div *ngIf="errorMessage"
+      class="bg-red-100 text-red-700 p-4 rounded-lg mb-6">
+      {{ errorMessage }}
+    </div>
+
     <!-- Statistics -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
 
@@ -60,6 +66,7 @@
           <label class="block text-sm font-medium mb-2">
             Truck Number
           </label>
+
           <input
             [(ngModel)]="truckNum"
             placeholder="Enter truck number"
@@ -71,6 +78,7 @@
           <label class="block text-sm font-medium mb-2">
             Driver Name
           </label>
+
           <input
             [(ngModel)]="driverName"
             placeholder="Enter driver name"
@@ -82,6 +90,7 @@
           <label class="block text-sm font-medium mb-2">
             PTI Date
           </label>
+
           <input
             type="date"
             [(ngModel)]="date"
@@ -92,7 +101,9 @@
         <div class="flex items-end">
           <button
             (click)="addRecord()"
-            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold p-3 rounded-lg transition">
+            [disabled]="!truckNum.trim() || !driverName.trim() || !date"
+            class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white font-semibold p-3 rounded-lg transition">
+
             + Add Record
           </button>
         </div>
@@ -104,6 +115,7 @@
     <div class="bg-white rounded-xl shadow overflow-hidden">
 
       <div class="p-6 flex flex-col md:flex-row justify-between gap-4">
+
         <h2 class="text-xl font-bold">
           PTI Truck List
         </h2>
@@ -113,6 +125,7 @@
           placeholder="Search truck or driver..."
           class="border rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-blue-500"
         />
+
       </div>
 
       <div class="overflow-x-auto">
@@ -131,81 +144,129 @@
 
           <tbody>
 
-            <tr
-              *ngFor="let record of filteredRecords; let i = index"
-              class="border-b hover:bg-slate-50">
-
-              <td class="p-4">{{ i + 1 }}</td>
-
-              <td class="p-4">
-                <input
-                  *ngIf="editingId === record.id"
-                  [(ngModel)]="record.truckNum"
-                  class="border rounded p-2 w-full"
-                />
-                <span *ngIf="editingId !== record.id"
-                  class="font-semibold">
-                  {{ record.truckNum }}
-                </span>
-              </td>
-
-              <td class="p-4">
-                <input
-                  *ngIf="editingId === record.id"
-                  [(ngModel)]="record.driverName"
-                  class="border rounded p-2 w-full"
-                />
-                <span *ngIf="editingId !== record.id">
-                  {{ record.driverName }}
-                </span>
-              </td>
-
-              <td class="p-4">
-                <input
-                  *ngIf="editingId === record.id"
-                  type="date"
-                  [(ngModel)]="record.date"
-                  class="border rounded p-2"
-                />
-                <span *ngIf="editingId !== record.id">
-                  {{ record.date }}
-                </span>
-              </td>
-
-              <td class="p-4">
-                <div class="flex gap-2">
-
-                  <button
-                    *ngIf="editingId !== record.id"
-                    (click)="editRecord(record)"
-                    class="bg-blue-100 text-blue-700 px-3 py-2 rounded-lg">
-                    Edit
-                  </button>
-
-                  <button
-                    *ngIf="editingId === record.id"
-                    (click)="updateRecord()"
-                    class="bg-green-100 text-green-700 px-3 py-2 rounded-lg">
-                    Save
-                  </button>
-
-                  <button
-                    (click)="deleteRecord(record.id)"
-                    class="bg-red-100 text-red-600 px-3 py-2 rounded-lg">
-                    Delete
-                  </button>
-
-                </div>
-              </td>
-
-            </tr>
-
-            <tr *ngIf="filteredRecords.length === 0">
+            <!-- Loading -->
+            <tr *ngIf="loading">
               <td colspan="5"
-                class="p-8 text-center text-gray-500">
-                No PTI records found.
+                class="p-8 text-center text-blue-600">
+                Loading PTI records...
               </td>
             </tr>
+
+            <!-- Records -->
+            <ng-container *ngIf="!loading">
+
+              <tr
+                *ngFor="let record of filteredRecords; let i = index"
+                class="border-b hover:bg-slate-50">
+
+                <td class="p-4">{{ i + 1 }}</td>
+
+                <!-- Truck Number -->
+                <td class="p-4">
+
+                  <input
+                    *ngIf="editingId === record.id"
+                    [(ngModel)]="record.truckNum"
+                    class="border rounded p-2 w-full"
+                  />
+
+                  <span
+                    *ngIf="editingId !== record.id"
+                    class="font-semibold">
+                    {{ record.truckNum }}
+                  </span>
+
+                </td>
+
+                <!-- Driver Name -->
+                <td class="p-4">
+
+                  <input
+                    *ngIf="editingId === record.id"
+                    [(ngModel)]="record.driverName"
+                    class="border rounded p-2 w-full"
+                  />
+
+                  <span *ngIf="editingId !== record.id">
+                    {{ record.driverName }}
+                  </span>
+
+                </td>
+
+                <!-- Date -->
+                <td class="p-4">
+
+                  <input
+                    *ngIf="editingId === record.id"
+                    type="date"
+                    [(ngModel)]="record.date"
+                    class="border rounded p-2"
+                  />
+
+                  <span *ngIf="editingId !== record.id">
+                    {{ record.date }}
+                  </span>
+
+                </td>
+
+                <!-- Actions -->
+                <td class="p-4">
+
+                  <div class="flex gap-2">
+
+                    <button
+                      *ngIf="editingId !== record.id"
+                      (click)="editRecord(record)"
+                      class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-2 rounded-lg">
+                      Edit
+                    </button>
+
+                    <button
+                      *ngIf="editingId === record.id"
+                      (click)="updateRecord()"
+                      class="bg-green-100 hover:bg-green-200 text-green-700 px-3 py-2 rounded-lg">
+                      Save
+                    </button>
+
+                    <button
+                      *ngIf="editingId === record.id"
+                      (click)="cancelEdit()"
+                      class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg">
+                      Cancel
+                    </button>
+
+                    <button
+                      *ngIf="editingId !== record.id"
+                      (click)="deleteRecord(record.id)"
+                      class="bg-red-100 hover:bg-red-200 text-red-600 px-3 py-2 rounded-lg">
+                      Delete
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+              <!-- Empty State -->
+              <tr *ngIf="filteredRecords.length === 0">
+                <td colspan="5"
+                  class="p-8 text-center text-gray-500">
+
+                  <div class="text-4xl mb-3">📋</div>
+
+                  <p class="font-semibold">
+                    No PTI records found.
+                  </p>
+
+                  <p class="text-sm mt-1">
+                    Add a new record or try another search.
+                  </p>
+
+                </td>
+              </tr>
+
+            </ng-container>
 
           </tbody>
 
@@ -214,6 +275,7 @@
       </div>
     </div>
 
+    <!-- Footer -->
     <p class="text-center text-gray-400 text-sm mt-8">
       PTI List Management System
     </p>

@@ -35,6 +35,12 @@ export class App implements OnInit {
   ngOnInit() {
     this.loadRecords();
   }
+  
+cancelEdit() {
+  this.editingId = null;
+  this.loadRecords();
+}
+
 
   // GET records from MongoDB
   loadRecords() {
@@ -46,8 +52,8 @@ export class App implements OnInit {
         this.records = data.map(record => ({
           ...record,
           date: record.date
-            ? new Date(record.date).toISOString().split('T')[0]
-            : ''
+  ? record.date.split('T')[0]
+  : ''
         }));
 
         this.loading = false;

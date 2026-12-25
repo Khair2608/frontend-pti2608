@@ -1,7 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 export interface PTIRecord {
   id: string;
@@ -10,11 +10,7 @@ export interface PTIRecord {
   date: string;
 }
 
-export interface PTICreate {
-  truckNum: string;
-  driverName: string;
-  date: string;
-}
+export type PTICreate = Omit<PTIRecord, 'id'>;
 
 @Injectable({
   providedIn: 'root'
@@ -25,23 +21,41 @@ export class PtiService {
 
   constructor(private http: HttpClient) {}
 
-  // GET: Fetch all records
+  // GET
   getRecords(): Observable<PTIRecord[]> {
-    return this.http.get<PTIRecord[]>(this.apiUrl);
+    return this.http.get<any[]>(this.apiUrl).pipe(
+      map(records => records.map(record => ({
+        id: record._id,
+        truckNum: record.truckNum,
+        driverName: record.driverName,
+        date: record.date
+      })))
+    );
   }
 
-  // POST: Create record
-  addRecord(data: PTICreate): Observable<any> {
-    return this.http.post(this.apiUrl, data);
+  // POST
+  addRecord(record: PTICreate): Observable<PTIRecord> {
+    return this.http.post<PTIRecord>(
+      this.apiUrl,
+      record
+    );
   }
 
-  // PUT: Update record
-  updateRecord(id: string, data: PTICreate): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${id}`, data);
+  // PUT
+  updateRecord(
+    id: string,
+    record: PTICreate
+  ): Observable<PTIRecord> {
+    return this.http.put<PTIRecord>(
+      `${this.apiUrl}/${id}`,
+      record
+    );
   }
 
-  // DELETE: Remove record
-  deleteRecord(id: string): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}`);
+  // DELETE
+  deleteRecord(id: string): Observable<PTIRecord> {
+    return this.http.delete<PTIRecord>(
+      `${this.apiUrl}/${id}`
+    );
   }
 }
